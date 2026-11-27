@@ -1,12 +1,13 @@
 
 import app from "./app.js";
 import config from "./config/index.js";
-import { testConnection } from "./db/index.js";
+import { initializeDatabase, testConnection } from "./db/index.js";
 
 const startServer = async (): Promise<void> => {
   try {
     // Connect to PostgreSQL first
     await testConnection();
+    await initializeDatabase();
 
     // Start Express server
     app.listen(config.port, () => {
