@@ -61,15 +61,67 @@ const getAllEvents = async (search?: string) => {
 
 const getEventById = async (id: number) => {
   const result = await pool.query(
-    `SELECT * FROM events WHERE id = $1`,
+    `
+      SELECT
+        e.*,
+        json_build_object(
+          'id', u.id,
+          'name', u.name,
+          'email', u.email
+        ) AS organizer
+      FROM events AS e
+      JOIN users AS u
+        ON e.organizer_id = u.id
+      WHERE e.id = $1
+    `,
     [id]
   );
 
   return result;
 };
 
+const updateEvent = async (
+  id: number,
+  organizerId: number,
+  updateData: Record<string, unknown>
+) => {
+  const fields = Object.keys(updateData);
+  const values = Object.values(updateData);
+
+  const setQuery = fields
+    .map((field, index) => `${field} = $${index + 1}`)
+    .join(", ");
+
+  const result = await pool.query(
+    `
+      UPDATE events
+      SET ${setQuery}
+      WHERE id = $${fields.length + 1}
+        AND organizer_id = $${fields.length + 2}
+      RETURNING *
+    `,
+    [...values, id, organizerId]
+  );
+
+  return result;
+};
+const getConfirmedTickets = async (eventId: number) => {
+  const result = await pool.query(
+    `
+      SELECT COALESCE(SUM(tickets_booked), 0) AS sold_tickets
+      FROM bookings
+      WHERE event_id = $1
+        AND status = 'confirmed'
+    `,
+    [eventId]
+  );
+
+  return Number(result.rows[0].sold_tickets);
+};
 export const eventRepository = {
   createEvent,
   getAllEvents,
   getEventById,
+  updateEvent,
+  getConfirmedTickets
 };

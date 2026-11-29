@@ -39,8 +39,70 @@ const getEventById = async (id: number) => {
   return result.rows[0];
 };
 
+const updateEventSchema = z
+  .object({
+    title: z.string().min(1).optional(),
+    description: z.string().min(1).optional(),
+    category: z.string().min(1).optional(),
+    date: z.coerce.date().optional(),
+    location: z.string().min(1).optional(),
+    total_seats: z.number().int().positive().optional(),
+    price: z.number().nonnegative().optional(),
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
+
+  const updateEvent = async (
+  id: number,
+  organizerId: number,
+  payload: unknown
+) => {
+  const validatedData = updateEventSchema.parse(payload);
+
+  const existingEvent = await eventRepository.getEventById(id);
+
+  if (existingEvent.rows.length === 0) {
+    throw new AppError(404, "Event not found");
+  }
+
+  if (existingEvent.rows[0].organizer_id !== organizerId) {
+    throw new AppError(403, "You do not have permission to update this event");
+  }
+
+  if (validatedData.total_seats !== undefined) {
+    const soldTickets = await eventRepository.getConfirmedTickets(id);
+
+    if (validatedData.total_seats < soldTickets) {
+      throw new AppError(
+        400,
+        "Total seats cannot be less than already booked tickets"
+      );
+    }
+
+    const availableSeats = validatedData.total_seats - soldTickets;
+
+    const result = await eventRepository.updateEvent(id, organizerId, {
+      ...validatedData,
+      available_seats: availableSeats,
+    });
+
+    return result.rows[0];
+  }
+
+  const result = await eventRepository.updateEvent(
+    id,
+    organizerId,
+    validatedData
+  );
+
+  return result.rows[0];
+};
 export const eventService = {
   createEvent,
   getAllEvents,
   getEventById,
+  updateEvent
+ 
 };
