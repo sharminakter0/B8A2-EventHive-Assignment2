@@ -118,10 +118,24 @@ const getConfirmedTickets = async (eventId: number) => {
 
   return Number(result.rows[0].sold_tickets);
 };
+
+const deleteEvent = async (id: number) => {
+  const result = await pool.query(
+    `
+      DELETE FROM events
+      WHERE id = $1
+      RETURNING *
+    `,
+    [id]
+  );
+
+  return result;
+};
 export const eventRepository = {
   createEvent,
   getAllEvents,
   getEventById,
   updateEvent,
-  getConfirmedTickets
+  getConfirmedTickets,
+  deleteEvent
 };

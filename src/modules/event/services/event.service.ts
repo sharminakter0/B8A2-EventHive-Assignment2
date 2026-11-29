@@ -99,10 +99,43 @@ const updateEventSchema = z
 
   return result.rows[0];
 };
+const deleteEvent = async (
+  id: number,
+  organizerId: number
+) => {
+
+  const existingEvent = await eventRepository.getEventById(id);
+
+  if (existingEvent.rows.length === 0) {
+    throw new AppError(404, "Event not found");
+  }
+
+  if (existingEvent.rows[0].organizer_id !== organizerId) {
+    throw new AppError(
+      403,
+      "You do not have permission to delete this event"
+    );
+  }
+
+  const soldTickets = await eventRepository.getConfirmedTickets(id);
+
+  if (soldTickets > 0) {
+    throw new AppError(
+      400,
+      "Cannot delete event with confirmed bookings"
+    );
+  }
+
+  
+  await eventRepository.deleteEvent(id);
+
+  return null;
+};
 export const eventService = {
   createEvent,
   getAllEvents,
   getEventById,
-  updateEvent
+  updateEvent,
+  deleteEvent
  
 };
