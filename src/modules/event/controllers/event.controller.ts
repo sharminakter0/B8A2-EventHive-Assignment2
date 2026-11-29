@@ -24,7 +24,6 @@ const createEvent = async (
   }
 };
 
-// Get All Events
 const getAllEvents = async (
   req: Request,
   res: Response,
@@ -48,7 +47,6 @@ const getAllEvents = async (
   }
 };
 
-// Get Single Event
 const getEventById = async (
   req: Request,
   res: Response,
