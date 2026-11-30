@@ -1,10 +1,11 @@
+
 import type { Request, Response, NextFunction } from "express";
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import config from "../config/index.js";
 import AppError from "../utils/appError.js";
 import type { UserRole } from "../types/index.js";
 
-interface AuthTokenPayload extends JwtPayload {
+interface AuthTokenPayload {
   id: number;
   role: UserRole;
 }
@@ -19,8 +20,8 @@ const auth = (...requiredRoles: UserRole[]) => {
       }
 
       const token = authHeader.startsWith("Bearer ")
-        ? authHeader.split(" ")[1]
-        : authHeader;
+        ? authHeader.slice(7).trim()
+        : authHeader.trim();
 
       if (!token) {
         throw new AppError(401, "Invalid authorization token");
@@ -29,19 +30,32 @@ const auth = (...requiredRoles: UserRole[]) => {
       const decoded = jwt.verify(
         token,
         config.jwt_secret as string
-      ) as AuthTokenPayload;
+      );
 
-      req.user = {
-        id: decoded.id,
-        role: decoded.role,
-      };
+      if (
+        typeof decoded !== "object" ||
+        decoded === null ||
+        typeof decoded.id !== "number" ||
+        !Number.isInteger(decoded.id) ||
+        decoded.id <= 0 ||
+        !["attendee", "organizer"].includes(decoded.role as string)
+      ) {
+        throw new AppError(401, "Invalid token payload");
+      }
+
+      const user = decoded as AuthTokenPayload;
 
       if (
         requiredRoles.length > 0 &&
-        !requiredRoles.includes(decoded.role)
+        !requiredRoles.includes(user.role)
       ) {
         throw new AppError(403, "You do not have permission");
       }
+
+      req.user = {
+        id: user.id,
+        role: user.role,
+      };
 
       next();
     } catch (error) {

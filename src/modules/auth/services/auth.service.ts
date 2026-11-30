@@ -26,12 +26,28 @@ const signup = async (payload: unknown) => {
     throw new AppError(409, "Email already exists");
   }
   const hashedPassword = await bcrypt.hash(validatedData.password, 10);
-  const result = await authRepository.createUser({
-  name: validatedData.name,
-  email: validatedData.email,
-  password: hashedPassword,
-  role: validatedData.role ?? "attendee",
-});
+
+ let result;
+
+try {
+  result = await authRepository.createUser({
+    name: validatedData.name,
+    email: validatedData.email,
+    password: hashedPassword,
+    role: validatedData.role ?? "attendee",
+  });
+} catch (error: unknown) {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505"
+  ) {
+    throw new AppError(409, "Email already exists");
+  }
+
+  throw error;
+}
   // Never return password
   const { password, ...userWithoutPassword } = result.rows[0];
 
@@ -65,7 +81,7 @@ const tokenPayload = {
 };
 
 const jwtOptions: SignOptions = {
-  expiresIn: "7d",
+  expiresIn: (config.jwt_expires_in ?? "7d") as SignOptions["expiresIn"] & {},
 };
 
 const token = jwt.sign(

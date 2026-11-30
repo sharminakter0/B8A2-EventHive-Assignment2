@@ -126,13 +126,33 @@ const getEventById = async (id: number) => {
   return result;
 };
 
+
 const updateEvent = async (
   client: PoolClient,
   id: number,
   organizerId: number,
   updateData: Record<string, unknown>
 ) => {
+  const allowedFields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "available_seats",
+    "price",
+  ];
+
   const fields = Object.keys(updateData);
+
+  if (
+    fields.length === 0 ||
+    fields.some((field) => !allowedFields.includes(field))
+  ) {
+    throw new Error("Invalid event update fields");
+  }
+
   const values = Object.values(updateData);
 
   const setQuery = fields
@@ -152,6 +172,7 @@ const updateEvent = async (
 
   return result;
 };
+
 const getConfirmedTickets = async (
   eventId: number,
   client?: PoolClient
