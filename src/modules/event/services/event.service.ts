@@ -54,82 +54,100 @@ const updateEventSchema = z
     message: "At least one field is required",
   });
 
-  const updateEvent = async (
+const updateEvent = async (
   id: number,
   organizerId: number,
   payload: unknown
 ) => {
   const validatedData = updateEventSchema.parse(payload);
 
-  const existingEvent = await eventRepository.getEventById(id);
+  return await eventRepository.updateEventTransaction(
+    async (client) => {
+      // 1. Lock event row
+      const existingEvent =
+        await eventRepository.getEventForUpdate(client, id);
 
-  if (existingEvent.rows.length === 0) {
-    throw new AppError(404, "Event not found");
-  }
+      if (existingEvent.rows.length === 0) {
+        throw new AppError(404, "Event not found");
+      }
 
-  if (existingEvent.rows[0].organizer_id !== organizerId) {
-    throw new AppError(403, "You do not have permission to update this event");
-  }
+      const event = existingEvent.rows[0];
 
-  if (validatedData.total_seats !== undefined) {
-    const soldTickets = await eventRepository.getConfirmedTickets(id);
+      if (event.organizer_id !== organizerId) {
+        throw new AppError(
+          403,
+          "You do not have permission to update this event"
+        );
+      }
 
-    if (validatedData.total_seats < soldTickets) {
-      throw new AppError(
-        400,
-        "Total seats cannot be less than already booked tickets"
+      let updateData: Record<string, unknown> = {
+        ...validatedData,
+      };
+
+      if (validatedData.total_seats !== undefined) {
+        const soldTickets =
+          await eventRepository.getConfirmedTickets(id, client);
+
+        if (validatedData.total_seats < soldTickets) {
+          throw new AppError(
+            400,
+            "Total seats cannot be less than already booked tickets"
+          );
+        }
+
+        updateData.available_seats =
+          validatedData.total_seats - soldTickets;
+      }
+
+      const result = await eventRepository.updateEvent(
+        client,
+        id,
+        organizerId,
+        updateData
       );
+
+      return result.rows[0];
     }
-
-    const availableSeats = validatedData.total_seats - soldTickets;
-
-    const result = await eventRepository.updateEvent(id, organizerId, {
-      ...validatedData,
-      available_seats: availableSeats,
-    });
-
-    return result.rows[0];
-  }
-
-  const result = await eventRepository.updateEvent(
-    id,
-    organizerId,
-    validatedData
   );
-
-  return result.rows[0];
 };
+
 const deleteEvent = async (
   id: number,
   organizerId: number
 ) => {
+  return await eventRepository.createEventTransaction(
+    async (client) => {
+    
+      const existingEvent =
+        await eventRepository.getEventForUpdate(client, id);
 
-  const existingEvent = await eventRepository.getEventById(id);
+      if (existingEvent.rows.length === 0) {
+        throw new AppError(404, "Event not found");
+      }
 
-  if (existingEvent.rows.length === 0) {
-    throw new AppError(404, "Event not found");
-  }
+      const event = existingEvent.rows[0];
 
-  if (existingEvent.rows[0].organizer_id !== organizerId) {
-    throw new AppError(
-      403,
-      "You do not have permission to delete this event"
-    );
-  }
+      if (event.organizer_id !== organizerId) {
+        throw new AppError(
+          403,
+          "You do not have permission to delete this event"
+        );
+      }
 
-  const soldTickets = await eventRepository.getConfirmedTickets(id);
+      const soldTickets =
+        await eventRepository.getConfirmedTickets(id, client);
 
-  if (soldTickets > 0) {
-    throw new AppError(
-      400,
-      "Cannot delete event with confirmed bookings"
-    );
-  }
+      if (soldTickets > 0) {
+        throw new AppError(
+          400,
+          "Cannot delete event with confirmed bookings"
+        );
+      }
+      await eventRepository.deleteEvent(client, id);
 
-  
-  await eventRepository.deleteEvent(id);
-
-  return null;
+      return null;
+    }
+  );
 };
 export const eventService = {
   createEvent,

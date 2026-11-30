@@ -1,4 +1,50 @@
+import type { PoolClient } from "pg";
 import { pool } from "../../../db/index.js";
+
+
+const getEventForUpdate = async (
+  client: PoolClient,
+  eventId: number
+) => {
+  const result = await client.query(
+    `
+      SELECT *
+      FROM events
+      WHERE id = $1
+      FOR UPDATE
+    `,
+    [eventId]
+  );
+
+  return result;
+};
+
+const updateEventTransaction = async <T>(
+  callback: (client: PoolClient) => Promise<T>
+): Promise<T> => {
+  return await createEventTransaction(callback);
+};
+
+const createEventTransaction = async <T>(
+  callback: (client: PoolClient) => Promise<T>
+): Promise<T> => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const result = await callback(client);
+
+    await client.query("COMMIT");
+
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 
 const createEvent = async (eventData: {
   title: string;
@@ -81,6 +127,7 @@ const getEventById = async (id: number) => {
 };
 
 const updateEvent = async (
+  client: PoolClient,
   id: number,
   organizerId: number,
   updateData: Record<string, unknown>
@@ -92,7 +139,7 @@ const updateEvent = async (
     .map((field, index) => `${field} = $${index + 1}`)
     .join(", ");
 
-  const result = await pool.query(
+  const result = await client.query(
     `
       UPDATE events
       SET ${setQuery}
@@ -105,8 +152,13 @@ const updateEvent = async (
 
   return result;
 };
-const getConfirmedTickets = async (eventId: number) => {
-  const result = await pool.query(
+const getConfirmedTickets = async (
+  eventId: number,
+  client?: PoolClient
+) => {
+  const db = client ?? pool;
+
+  const result = await db.query(
     `
       SELECT COALESCE(SUM(tickets_booked), 0) AS sold_tickets
       FROM bookings
@@ -119,8 +171,11 @@ const getConfirmedTickets = async (eventId: number) => {
   return Number(result.rows[0].sold_tickets);
 };
 
-const deleteEvent = async (id: number) => {
-  const result = await pool.query(
+const deleteEvent = async (
+  client: PoolClient,
+  id: number
+) => {
+  const result = await client.query(
     `
       DELETE FROM events
       WHERE id = $1
@@ -137,5 +192,8 @@ export const eventRepository = {
   getEventById,
   updateEvent,
   getConfirmedTickets,
-  deleteEvent
+  deleteEvent,
+  createEventTransaction,
+  getEventForUpdate,
+  updateEventTransaction
 };
