@@ -770,7 +770,7 @@ GET https://eventhive-api-tfyp.onrender.com/api/v1/events
 **Sharmin Akter**
 
 BSc in Computer Science and Engineering  
-University of Global Village
+University of Global Village,Barisal
 
 **GitHub:** https://github.com/sharminakter0
 
