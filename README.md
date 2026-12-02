@@ -329,7 +329,7 @@ npm start
 
 ---
 
-## ⚙️ Environment Variables
+## ⚙️ Environment Variables Example
 
 | Variable | Description |
 |---|---|
