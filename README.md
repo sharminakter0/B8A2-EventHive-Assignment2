@@ -10,31 +10,6 @@ EventHive allows users to discover events, manage event information, book ticket
 </p>
 
 ---
-
-## 📑 Table of Contents
-
-- [Project Overview](#project-overview)
-- [Features](#features)
-- [Technology Stack](#technology-stack)
-- [User Roles and Permissions](#user-roles-and-permissions)
-- [Project Architecture](#project-architecture)
-- [Database Schema](#database-schema)
-- [Installation and Setup](#installation-and-setup)
-- [Environment Variables](#environment-variables)
-- [API Documentation](#api-documentation)
-  - [Authentication APIs](#1-authentication-apis)
-  - [Event APIs](#2-event-apis)
-  - [Booking APIs](#3-booking-apis)
-- [Authentication](#authentication)
-- [Business Rules](#business-rules)
-- [Response Format](#response-format)
-- [HTTP Status Codes](#http-status-codes)
-- [Security](#security)
-- [Live Deployment](#live-deployment)
-- [Author](#author)
-
----
-
 ## 📌 Project Overview
 
 EventHive is an event management backend system designed to handle event creation, event discovery, ticket reservations, and booking management.
@@ -765,6 +740,17 @@ GET https://eventhive-api-tfyp.onrender.com/api/v1/events
 
 ---
 
+
+## 🎤 Technical Interview Video
+
+This video contains my answers to two technical interview questions based on my EventHive project.
+
+**Topics Covered:**
+1. Role-Based Authorization (RBAC)
+2. Database Connection Pooling (`pg.Pool`)
+
+**Video Link:** https://drive.google.com/file/d/1tpk8YgICuyAJHaTmRAicKVyHrxFbzzmH/view?usp=sharing
+
 ## 👩‍💻 Author
 
 **Sharmin Akter**
@@ -776,6 +762,3 @@ University of Global Village,Barisal
 
 ---
 
-<p align="center">
-  <strong>EventHive – Making Event Management Simple and Organized.</strong>
-</p>
