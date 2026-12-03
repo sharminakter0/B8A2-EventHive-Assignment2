@@ -756,7 +756,7 @@ This video contains my answers to two technical interview questions based on my 
 **Sharmin Akter**
 
 BSc in Computer Science and Engineering  
-University of Global Village,Barisal
+University of Global Village(UGV),Barisal
 
 **GitHub:** https://github.com/sharminakter0
 
